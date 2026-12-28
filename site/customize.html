@@ -1,0 +1,31 @@
+<section class="custom">
+  <h1>Customize the launcher</h1>
+  <p>Try different settings, then copy the script tag for your site. The preview button is for placement only.</p>
+  <div class="builder">
+    <form autocomplete="off">
+      <label class="wide">Label<input name="label" maxlength="48" value="Report a bug"></label>
+      <label>Position<select name="position">{{positions}}</select></label>
+      <label>Style<select name="variant">{{variants}}</select></label>
+      <label>Icon<select name="icon"><option value="pencil">Pencil</option><option value="message">Message</option><option value="bug">Bug</option></select></label>
+      <label>Size<select name="size"><option value="small">Small</option><option value="medium" selected>Medium</option><option value="large">Large</option></select></label>
+      <label>Edge gap <output for="offset"></output><input id="offset" type="range" name="offset" min="0" max="96" value="0"></label>
+      <label>Radius <output for="radius"></output><input id="radius" type="range" name="radius" min="0" max="32" value="12"></label>
+      <label class="line">Button<input type="color" name="background" value="#ffda48"></label>
+      <label class="line">Text<input type="color" name="textColor" value="#191b20"></label>
+      <label class="line">Accent<input type="color" name="color" value="#ffda48"></label>
+      <label class="line">Shadow<input type="checkbox" name="shadow" checked></label>
+      <strong class="wide">On phones · up to 650 px</strong>
+      <label>Phone position<select name="phonePosition">{{positions}}</select></label>
+      <label>Phone style<select name="phoneVariant">{{variants}}</select></label>
+      <button type="reset" class="wide button">Reset to defaults</button>
+    </form>
+    <div class="result">
+      <div class="switch"><button aria-pressed="true" id="desktop">Desktop</button><button aria-pressed="false" id="phone">Phone</button></div>
+      <div class="surface"><div id="preview"></div></div>
+      <h2>Your embed code</h2>
+      <p><a href="assets/bugpencil.js" download>Download bugpencil.js</a>, serve it at the root of your site and replace the example endpoint with <a href="guide.html#receiver-responsibilities">your receiver</a>. Keep secrets on your server.</p>
+      <pre><code></code></pre>
+    </div>
+  </div>
+</section>
+<script type="module" src="assets/customize.js"></script>

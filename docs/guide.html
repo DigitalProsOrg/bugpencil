@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BugPencil · Documentation</title>
+<meta name="description" content="Annotate a screenshot, review the details and send a bug report to your own API with BugPencil, an open-source browser widget.">
+<link rel="icon" href="assets/mark.svg">
+<link rel="stylesheet" href="assets/site.css">
+<script type="module" src="assets/copy.js"></script>
+</head><body>
+<header><nav><a class="brand" href="./"><img src="assets/mark.svg" alt="">BugPencil</a><a href="demo.html">Demo</a><a href="customize.html">Customize</a><a href="guide.html" aria-current="page">Docs</a><a href="https://github.com/DigitalProsOrg/bugpencil">GitHub <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19 19 5M6 5h13v13"/></svg></a></nav></header>
+<main><div class="guide"><aside><strong>Documentation</strong><a href="#install">Install</a><a href="#javascript-module">JavaScript module</a><a href="#verify-the-integration">Verify the integration</a><a href="#what-leaves-the-browser">What leaves the browser</a><a href="#multipart-payload">Multipart payload</a><a href="#receiver-responsibilities">Receiver responsibilities</a><a href="#receiver-example">Receiver example</a><a href="#options">Options</a><a href="#diagnostic-controls">Diagnostic controls</a><a href="#image-privacy">Image privacy</a><a href="#host-application-delivery">Host application delivery</a></aside><article><h1>Get started</h1>
+<p>BugPencil is an MIT-licensed screenshot and bug reporting widget. The browser handles capture, annotation and review. Your server handles storage, notifications and issue tracking.</p>
+<p><a href="demo.html">Try a local-only report in the demo</a>. Click <strong>Save trail</strong> to trigger an error, then <strong>Report a bug</strong> to draw on the page. Choose <strong>Next</strong>, describe the problem and select <strong>Preview report</strong>. Close the confirmation and choose <strong>View payload</strong> to inspect the JSON and image.</p>
+<h2 id="install">Install</h2>
+<p><a href="assets/bugpencil.js">Download the browser script</a> and serve it from your site as <code>/bugpencil.js</code>. The bundle includes its dependencies, styles and license notices. Add this tag once on each page where you want the reporter. Change the endpoint to a route you control.</p>
+<pre><code class="language-html">&lt;script defer src=&quot;/bugpencil.js&quot;
+  data-endpoint=&quot;/api/bug-reports&quot;
+  data-mask=&quot;.private-details&quot;
+  data-position=&quot;middle-right&quot;
+  data-mobile=&#39;{&quot;variant&quot;:&quot;icon&quot;,&quot;offset&quot;:8}&#39;&gt;&lt;/script&gt;
+</code></pre>
+<p>Use HTTPS or localhost. <a href="customize.html">Customize the launcher</a> to change the button and generate a script tag. A script tag alone cannot receive reports. Set up the <a href="#receiver-responsibilities">receiver</a> before inviting visitors.</p>
+<p>Mark sections that need masking during automatic capture. On pages with sensitive information, leave out the widget altogether.</p>
+<pre><code class="language-html">&lt;section data-bugpencil-private&gt;Private notes&lt;/section&gt;
+</code></pre>
+<h2 id="javascript-module">JavaScript module</h2>
+<p><a href="assets/index.js">Download the ES module</a> or build from source with Node.js 22, <code>npm ci</code> and <code>npm run build</code>. The build writes the module and TypeScript declarations to <code>dist/</code>. Import it once on the client after the body exists.</p>
+<pre><code class="language-js">import { mount } from &#39;./index.js&#39;
+
+const widget = mount({
+  endpoint: &#39;/api/bug-reports&#39;,
+  exclude: () =&gt; /^\/(account|checkout)(\/|$)/.test(location.pathname),
+  mask: &#39;.private-details&#39;,
+  categories: [&#39;environment&#39;, &#39;performance&#39;]
+})
+
+// After route, permission or account changes
+widget.refresh()
+// Use widget.open() for a custom trigger.
+// Call widget.destroy() when the page unmounts.
+</code></pre>
+<h2 id="verify-the-integration">Verify the integration</h2>
+<p>Start with a test receiver and a page with synthetic data. Mark up a screenshot and check both multipart fields. Repeat without a screenshot. Confirm private regions are covered and review the JSON for unintended details. Simulate a timeout, retry with the same ID and confirm the server saves only one report.</p>
+<h2 id="what-leaves-the-browser">What leaves the browser</h2>
+<p>The widget renders a preview locally. Rendering may reload existing page assets. It never sends page HTML, a recording, the original image or editable annotation layers to the receiver. A person can review the flattened image and exact JSON, remove the image, or uncheck any diagnostic category. Only the send action posts a report.</p>
+<p>Send to a public HTTPS endpoint or a loopback HTTP endpoint during development. Credentials, URL queries, fragments and redirects are disallowed in endpoint configuration. The browser omits cookies and referrer. Requests still expose normal connection information, including the source IP and browser-controlled headers. The site controls its scripts and receives any data submitted. A shadow root isolates styles. Other scripts on the page can still observe data.</p>
+<h3 id="multipart-payload">Multipart payload</h3>
+<p>Each request is a <code>POST</code> with browser-generated <code>multipart/form-data</code> boundaries. The <code>report</code> part is UTF-8 JSON <strong>text</strong>. The optional <code>screenshot</code> file is a single PNG named <code>screenshot.png</code>. The JSON omits <code>screenshot</code> when no file is attached. The following synthetic report illustrates the schema.</p>
+<pre><code class="language-json">{
+  &quot;version&quot;: 1,
+  &quot;id&quot;: &quot;89ab5102-ab30-405e-a34e-c203fea7c442&quot;,
+  &quot;createdAt&quot;: &quot;2026-12-20T10:30:00.000Z&quot;,
+  &quot;title&quot;: &quot;Cannot save Cascade Ridge&quot;,
+  &quot;actual&quot;: &quot;Save trail shows an error.&quot;,
+  &quot;expected&quot;: &quot;The trail should appear in my saved list.&quot;,
+  &quot;diagnostics&quot;: {
+    &quot;environment&quot;: {
+      &quot;origin&quot;: &quot;https://example.org&quot;,
+      &quot;viewport&quot;: [390, 844]
+    },
+    &quot;network&quot;: [
+      { &quot;at&quot;: &quot;2026-12-20T10:29:59.000Z&quot;, &quot;method&quot;: &quot;POST&quot;, &quot;local&quot;: true, &quot;route&quot;: &quot;/trails&quot;, &quot;status&quot;: 503, &quot;durationMs&quot;: 96 }
+    ]
+  },
+  &quot;screenshot&quot;: { &quot;name&quot;: &quot;screenshot.png&quot;, &quot;width&quot;: 780, &quot;height&quot;: 1688, &quot;bytes&quot;: 188020 }
+}
+</code></pre>
+<p>The required <code>actual</code> text is limited to 3,000 characters. Optional <code>expected</code> text allows up to 2,000 characters. The widget does not request a reporter email address. Treat all fields, including timestamps, origin, ID, and file metadata, as untrusted. Diagnostic categories and their fields can be absent.</p>
+<h2 id="receiver-responsibilities">Receiver responsibilities</h2>
+<ol>
+<li>Accept multipart uploads from the intended sites. Cross-origin responses need an appropriate <code>Access-Control-Allow-Origin</code>, including on errors. CORS alone cannot authenticate reports. Validate access server-side and rate-limit by site and client. Never put a secret webhook URL, bearer token or GitHub key in the browser.</li>
+<li>Enforce limits before buffering. Validate the schema, file signature, decoded dimensions and actual size. Reject malformed or unexpected parts. Keep attachments private, use controlled retention and avoid request-body logs.</li>
+<li>Deduplicate by site and report ID. Accept identical retries once and return a successful receipt on repeats. Reject conflicting reuse of an already accepted ID. Keep delivery state separate from downstream ticket state.</li>
+<li>Return 2xx only after durable acceptance. The widget treats any readable 2xx as success and ignores response bodies. Return a non-2xx status for rejection. Use 413 for excessive size. If the browser times out, the first copy might already have arrived. A retry uses the same ID. There is no background queue.</li>
+<li>Run notifications and issue creation on the receiver. For GitHub, use a server-side GitHub App limited to the target repository and issue creation permissions. Validate and sanitize untrusted Markdown, suppress mentions, and review the summary before forwarding. Keep email, private URLs, raw diagnostics and private screenshots out of public issues. Enforce access checks on private evidence.</li>
+</ol>
+<h3 id="receiver-example">Receiver example</h3>
+<p>This example uses the Web Request API to show the parsing step. Install request size, authentication and rate limits before this handler. Supply your own validation and durable storage functions. They must reject invalid input and conflicting retries before returning success.</p>
+<pre><code class="language-js">async function receive(request, site, validate, storeOnce) {
+  if (request.method !== &#39;POST&#39;) return new Response(null, { status: 405 })
+  let report, image
+  try {
+    const form = await request.formData()
+    const json = form.get(&#39;report&#39;)
+    image = form.get(&#39;screenshot&#39;)
+    if (typeof json !== &#39;string&#39; || form.getAll(&#39;report&#39;).length !== 1 ||
+        form.getAll(&#39;screenshot&#39;).length &gt; 1 ||
+        [...form.keys()].some(k =&gt; ![&#39;report&#39;, &#39;screenshot&#39;].includes(k))) {
+      return new Response(null, { status: 400 })
+    }
+    report = JSON.parse(json)
+    await validate(report, image)
+  } catch {
+    return new Response(null, { status: 400 })
+  }
+  // Derive site from the trusted server context.
+  const result = await storeOnce(site, report.id, report, image)
+  return new Response(null, { status: result === &#39;conflict&#39; ? 409 : 204 })
+}
+</code></pre>
+<h2 id="options">Options</h2>
+<p>See <a href="https://github.com/DigitalProsOrg/bugpencil/blob/main/src/types.ts">the TypeScript contract</a> for exact signatures. Script tags accept <code>data-endpoint</code>, <code>data-mask</code>, comma-separated <code>data-categories</code> and the appearance options below as kebab-case attributes such as <code>data-text-color</code>. Use the module for callbacks.</p>
+<pre><code class="language-js">mount({
+  endpoint: &#39;/reports&#39;, position: &#39;middle-right&#39;, variant: &#39;tab&#39;,
+  background: &#39;#1946a6&#39;, textColor: &#39;#ffffff&#39;, color: &#39;#ffda48&#39;,
+  mobile: { variant: &#39;icon&#39;, offset: 8 }, avoid: &#39;#chat-dock&#39;
+})
+</code></pre>
+<p>Use <code>previewLauncher(appearance)</code> from the ES module to create an inert button preview. Append its return value to a positioned container. Supply the merged mobile values yourself for a phone preview. This helper starts no capture, monitoring or delivery.</p>
+<table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Behavior</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>endpoint</code></td>
+<td>Required. Browser-visible receiver URL, resolved relative to the current page.</td>
+</tr>
+<tr>
+<td><code>position</code></td>
+<td>Combine top, middle or bottom with left or right. Default <code>middle-right</code>.</td>
+</tr>
+<tr>
+<td><code>variant</code>, <code>icon</code>, <code>label</code></td>
+<td>Vertical <code>tab</code> (default), floating <code>button</code> or <code>icon</code> only. Choose <code>pencil</code>, <code>bug</code> or <code>message</code>. The accessible label defaults to Report a bug and allows 48 characters.</td>
+</tr>
+<tr>
+<td><code>color</code>, <code>background</code>, <code>textColor</code></td>
+<td>Six-digit hex accent for actions, launcher fill and launcher text. Fill follows the accent when omitted. Text contrast is automatic unless specified.</td>
+</tr>
+<tr>
+<td><code>size</code>, <code>offset</code>, <code>radius</code>, <code>shadow</code></td>
+<td>Small, medium (default) or large in lowercase. Edge gap 0–96 px, rounding 0–32 px. Set shadow to false to remove it.</td>
+</tr>
+<tr>
+<td><code>mobile</code></td>
+<td>Appearance overrides up to 650 px viewport width. For a script use JSON, e.g. <code>data-mobile=&#39;{&quot;position&quot;:&quot;middle-left&quot;,&quot;variant&quot;:&quot;icon&quot;}&#39;</code>.</td>
+</tr>
+<tr>
+<td><code>avoid</code></td>
+<td>Optional CSS selector for a fixed chat dock. The button moves aside when the dock overlaps and returns when it closes. It hides temporarily if no room remains.</td>
+</tr>
+<tr>
+<td><code>exclude</code></td>
+<td>Return true to disable capture, reporting and recording for the current context. Call <code>refresh()</code> after SPA navigation and authorization changes to erase history, dismiss drafts and update visibility.</td>
+</tr>
+<tr>
+<td><code>mask</code></td>
+<td>Additional CSS selector used in automatic rendering.</td>
+</tr>
+<tr>
+<td><code>categories</code></td>
+<td>Defaults to <code>[&#39;environment&#39;]</code>. Pass an empty array to omit all diagnostics.</td>
+</tr>
+<tr>
+<td><code>maxBytes</code>, <code>timeoutMs</code></td>
+<td>Defaults of 5,000,000 bytes for JSON plus PNG before multipart overhead and 15,000 ms to receive HTTP headers.</td>
+</tr>
+<tr>
+<td><code>preview</code></td>
+<td>Optional local callback receiving the report object and optional PNG Blob in place of HTTP. The host controls what that callback does.</td>
+</tr>
+</tbody></table>
+<h3 id="diagnostic-controls">Diagnostic controls</h3>
+<p>Enable collection only after appropriate disclosure and consent. Call <code>destroy()</code> to remove the widget and its hooks when consent ends. Histories are held in memory and limited to 30 recent entries per category. They pause during reporting. The user can remove categories from the report. Successful delivery, preview, refresh and teardown clear history.</p>
+<table>
+<thead>
+<tr>
+<th>Category</th>
+<th>What it can include</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>environment</code></td>
+<td>Origin, browser user agent, platform, viewport, screen and pixel ratio. Omit this category on sensitive hostnames. The route and title require callbacks.</td>
+</tr>
+<tr>
+<td><code>performance</code></td>
+<td>Navigation response, DOM ready and load timings in milliseconds.</td>
+</tr>
+<tr>
+<td><code>interactions</code></td>
+<td>Click, submit, back/forward and hash-change events with coarse target types. No keystrokes, field values or DOM replay.</td>
+</tr>
+<tr>
+<td><code>console</code></td>
+<td>Timestamp and level. The first string argument is eligible for <code>filterText</code>. Objects are skipped.</td>
+</tr>
+<tr>
+<td><code>errors</code></td>
+<td>Script errors and unhandled rejections, line and column when available. Messages and stacks require <code>filterText</code>.</td>
+</tr>
+<tr>
+<td><code>network</code></td>
+<td>Fetch method, status, time and same-origin flag. XHR uses Resource Timing when available. No headers or cookies.</td>
+</tr>
+<tr>
+<td><code>metadata</code></td>
+<td>Site-selected primitive fields from <code>metadata()</code>, such as a release version.</td>
+</tr>
+</tbody></table>
+<p><code>route(pathname)</code> can return a safe route template for the page and local requests. No path is included by default. <code>filterText(kind, text)</code> handles console, error, stack or title text. <code>filterBody(direction, pathname, json)</code> can extract selected fields from short same-origin fetch JSON. Request bodies must be strings supplied through fetch options. Responses must be uncompressed JSON with a declared length up to 4,096 bytes. Redirects, streaming responses without known lengths and XHR bodies are excluded. Fields are best effort and can be absent if a response has not finished.</p>
+<p>Use allowlists. Callbacks receive sensitive input locally. Returning raw strings, an entire object or the original path can disclose private data. For instance, use a fixed operation label and enumerated outcomes.</p>
+<pre><code class="language-js">mount({
+  endpoint: &#39;/api/bug-reports&#39;,
+  categories: [&#39;environment&#39;, &#39;performance&#39;, &#39;interactions&#39;, &#39;console&#39;, &#39;errors&#39;, &#39;network&#39;],
+  route: path =&gt; /^\/trails\/\d+$/.test(path) ? &#39;/trails/:id&#39; : undefined,
+  filterText: (kind, text) =&gt; kind === &#39;error&#39; &amp;&amp; text === &#39;Save failed&#39; ? &#39;Save failed&#39; : undefined,
+  filterBody: (direction, path, json) =&gt;
+    direction === &#39;response&#39; &amp;&amp; path === &#39;/api/trails&#39; &amp;&amp; json?.code === &#39;SAVE_FAILED&#39;
+      ? { code: &#39;SAVE_FAILED&#39; } : undefined
+})
+</code></pre>
+<h2 id="image-privacy">Image privacy</h2>
+<p>Automatic rendering masks standard input, select, textarea and contenteditable regions, marked private elements, and unsupported embedded content. Masking is best effort. Closed shadow trees, custom controls, dynamic layout, overflow and CSS drawing can defeat automatic detection. Disable the widget on sensitive pages. Review the target site at desktop and mobile widths.</p>
+<p>Native capture prompts the person to select a surface and stops the stream after grabbing a frame. Native images, pasted pictures and uploaded files bypass DOM masking. Use <strong>Redact</strong> or <strong>Crop</strong> before sending. Redaction can be undone in the editor. The outgoing PNG contains only the final pixels. Files are decoded and re-encoded. PNG, JPEG and WebP inputs up to 12 MB are accepted. Images are constrained to 8 megapixels and 4,096 pixels per side.</p>
+<p>Some sites restrict inline styles, blob images, frames, third-party assets or outbound requests via CSP. Test with the site&#39;s existing policy. Automatic capture may differ from browser rendering. Use the upload or text-only path if needed.</p>
+<h2 id="host-application-delivery">Host application delivery</h2>
+<p>The optional editable <code>title</code> contains up to 160 characters. If omitted, a receiver can derive the title from the first line of <code>actual</code>.</p>
+<p>For an authenticated application, specify the public <code>endpoint</code> shown to reporters and provide <code>submit(body, signal)</code> in the module options. The application sends the supplied FormData to that endpoint through its authenticated client, honors the abort signal and resolves only after confirming acceptance. Reject on errors, unexpected receipts or denied access. Do not set a multipart Content-Type manually. The adapter replaces built-in fetch. There is no fallback post. Preview mode takes precedence over either transport. Keep credentials out of the options and report.</p>
+</article></div></main>
+<footer><span>BugPencil · Made by Digital Pros</span><a href="guide.html#image-privacy">Privacy</a><a href="https://github.com/DigitalProsOrg/bugpencil/blob/main/CONTRIBUTING.md">Contribute</a><a href="https://github.com/DigitalProsOrg/bugpencil/blob/main/LICENSE">MIT license</a></footer>
+</body></html>

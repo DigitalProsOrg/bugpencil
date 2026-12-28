@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BugPencil · Open-source bug reporting widget</title>
+<meta name="description" content="Annotate a screenshot, review the details and send a bug report to your own API with BugPencil, an open-source browser widget.">
+<link rel="icon" href="assets/mark.svg">
+<link rel="stylesheet" href="assets/site.css">
+<script type="module" src="assets/copy.js"></script>
+</head><body>
+<header><nav><a class="brand" href="./"><img src="assets/mark.svg" alt="">BugPencil</a><a href="demo.html">Demo</a><a href="customize.html">Customize</a><a href="guide.html">Docs</a><a href="https://github.com/DigitalProsOrg/bugpencil">GitHub <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19 19 5M6 5h13v13"/></svg></a></nav></header>
+<main><section class="hero">
+  <div>
+    <div class="kicker"><i></i> Open source · MIT license</div>
+    <h1>See a bug?<br><span>Mark it up.<svg viewBox="0 0 340 20" aria-hidden="true"><path d="M6 14Q122 -1 334 9Q174 6 78 16" stroke="#ffcf14" stroke-width="8" stroke-linecap="round" fill="none"/></svg></span></h1>
+    <p>Let people draw on a screenshot of your site and send the report straight to your API.</p>
+    <div class="actions"><a class="button primary" href="demo.html">Try the demo <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></a><a class="button" href="guide.html">Get started</a></div>
+  </div>
+  <a href="demo.html" aria-label="Try annotating the Cascade Ridge example" class="scene">
+    <div class="window">
+      <div class="chrome"><b></b><b></b><b></b><small>trailbook.example</small></div>
+      <div class="mountains"><span>△ &nbsp;TRAILBOOK</span></div>
+      <div class="trail">
+        <div><strong>Cascade Ridge</strong><br><small>North Cascades · 6.2 mi</small></div>
+        <div class="save">Save trail
+          <svg viewBox="0 0 160 85" aria-hidden="true"><path d="M118 12C81 2 6 8 6 44S153 94 154 38C153 14 81 0 46 17"/></svg>
+          <svg class="arrow" viewBox="0 0 100 92" aria-hidden="true"><path d="M10 6Q88 6 75 82M56 57L75 84 94 59"/></svg>
+        </div>
+      </div>
+    </div>
+    <div class="tools" aria-hidden="true"><b></b><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21l1-5L17 3l4 4L8 20zM14 6l4 4"/></svg><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20L20 4M6 4h14v14"/></svg><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16v16H4z"/></svg><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7V4h16v3M12 4v16m-4 0h8"/></svg><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10h12a5 5 0 0 1 0 10H9M8 5l-5 5 5 5"/></svg></div>
+  </a>
+</section>
+<section class="steps">
+  <div><i>01</i><h2>Point it out</h2><p>Freeze the visible page. Draw an arrow, add a note or black out private details.</p></div>
+  <div><i>02</i><h2>Review the report</h2><p>Describe the problem. Check the image and choose which diagnostics to include.</p></div>
+  <div><i>03</i><h2>Send to your API</h2><p>Receive JSON and an optional PNG in one request. Your server handles the rest.</p></div>
+</section>
+<section class="start">
+  <div><h2>One script on your site.</h2><p>Host the bundle yourself. Point it at a receiver you control and choose where the button sits.</p>
+    <a class="inline" href="customize.html">Customize the launcher <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></a></div>
+  <pre><code>&lt;script defer src="/bugpencil.js"
+  data-endpoint="/api/bug-reports"
+  data-position="middle-right"&gt;&lt;/script&gt;</code></pre>
+</section>
+</main>
+<footer><span>BugPencil · Made by Digital Pros</span><a href="guide.html#image-privacy">Privacy</a><a href="https://github.com/DigitalProsOrg/bugpencil/blob/main/CONTRIBUTING.md">Contribute</a><a href="https://github.com/DigitalProsOrg/bugpencil/blob/main/LICENSE">MIT license</a></footer>
+</body></html>

@@ -1,0 +1,38 @@
+{
+  "name": "bugpencil",
+  "version": "0.1.0-alpha.0",
+  "description": "Annotate a page and send a reviewed bug report to your own API.",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "files": [
+    "dist",
+    "docs"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./bugpencil.js": "./dist/bugpencil.js"
+  },
+  "scripts": {
+    "build": "tsc && node scripts/build.mjs",
+    "dev": "npm run build && node scripts/serve.mjs",
+    "test": "npm run build:site && node --test tests/privacy.mjs && playwright test",
+    "build:site": "npm run build && node scripts/site.mjs",
+    "dev:site": "npm run build:site && node scripts/serve.mjs",
+    "setup:git": "node scripts/privacy.mjs setup",
+    "check:privacy": "node scripts/privacy.mjs check"
+  },
+  "dependencies": {
+    "html2canvas-pro": "2.7.0",
+    "lucide": "1.96.0"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.66.1",
+    "esbuild": "0.28.2",
+    "marked": "17.0.6",
+    "typescript": "7.1.2"
+  }
+}

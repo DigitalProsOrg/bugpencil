@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BugPencil · Customize</title>
+<meta name="description" content="Annotate a screenshot, review the details and send a bug report to your own API with BugPencil, an open-source browser widget.">
+<link rel="icon" href="assets/mark.svg">
+<link rel="stylesheet" href="assets/site.css">
+<script type="module" src="assets/copy.js"></script>
+</head><body>
+<header><nav><a class="brand" href="./"><img src="assets/mark.svg" alt="">BugPencil</a><a href="demo.html">Demo</a><a href="customize.html" aria-current="page">Customize</a><a href="guide.html">Docs</a><a href="https://github.com/DigitalProsOrg/bugpencil">GitHub <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19 19 5M6 5h13v13"/></svg></a></nav></header>
+<main><section class="custom">
+  <h1>Customize the launcher</h1>
+  <p>Try different settings, then copy the script tag for your site. The preview button is for placement only.</p>
+  <div class="builder">
+    <form autocomplete="off">
+      <label class="wide">Label<input name="label" maxlength="48" value="Report a bug"></label>
+      <label>Position<select name="position"><option value="top-left">Top left</option><option value="top-right">Top right</option><option value="middle-left">Middle left</option><option value="middle-right" selected>Middle right</option><option value="bottom-left">Bottom left</option><option value="bottom-right">Bottom right</option></select></label>
+      <label>Style<select name="variant"><option value="tab" selected>Tab</option><option value="button">Button</option><option value="icon">Icon</option></select></label>
+      <label>Icon<select name="icon"><option value="pencil">Pencil</option><option value="message">Message</option><option value="bug">Bug</option></select></label>
+      <label>Size<select name="size"><option value="small">Small</option><option value="medium" selected>Medium</option><option value="large">Large</option></select></label>
+      <label>Edge gap <output for="offset"></output><input id="offset" type="range" name="offset" min="0" max="96" value="0"></label>
+      <label>Radius <output for="radius"></output><input id="radius" type="range" name="radius" min="0" max="32" value="12"></label>
+      <label class="line">Button<input type="color" name="background" value="#ffda48"></label>
+      <label class="line">Text<input type="color" name="textColor" value="#191b20"></label>
+      <label class="line">Accent<input type="color" name="color" value="#ffda48"></label>
+      <label class="line">Shadow<input type="checkbox" name="shadow" checked></label>
+      <strong class="wide">On phones · up to 650 px</strong>
+      <label>Phone position<select name="phonePosition"><option value="top-left">Top left</option><option value="top-right">Top right</option><option value="middle-left">Middle left</option><option value="middle-right" selected>Middle right</option><option value="bottom-left">Bottom left</option><option value="bottom-right">Bottom right</option></select></label>
+      <label>Phone style<select name="phoneVariant"><option value="tab">Tab</option><option value="button">Button</option><option value="icon" selected>Icon</option></select></label>
+      <button type="reset" class="wide button">Reset to defaults</button>
+    </form>
+    <div class="result">
+      <div class="switch"><button aria-pressed="true" id="desktop">Desktop</button><button aria-pressed="false" id="phone">Phone</button></div>
+      <div class="surface"><div id="preview"></div></div>
+      <h2>Your embed code</h2>
+      <p><a href="assets/bugpencil.js" download>Download bugpencil.js</a>, serve it at the root of your site and replace the example endpoint with <a href="guide.html#receiver-responsibilities">your receiver</a>. Keep secrets on your server.</p>
+      <pre><code></code></pre>
+    </div>
+  </div>
+</section>
+<script type="module" src="assets/customize.js"></script>
+</main>
+<footer><span>BugPencil · Made by Digital Pros</span><a href="guide.html#image-privacy">Privacy</a><a href="https://github.com/DigitalProsOrg/bugpencil/blob/main/CONTRIBUTING.md">Contribute</a><a href="https://github.com/DigitalProsOrg/bugpencil/blob/main/LICENSE">MIT license</a></footer>
+</body></html>
