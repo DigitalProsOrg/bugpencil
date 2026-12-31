@@ -2,7 +2,7 @@
 
 BugPencil is an MIT-licensed screenshot and bug reporting widget. The browser handles capture, annotation and review. Your server handles storage, notifications and issue tracking.
 
-[Try a local-only report in the demo](demo.html). Click **Save trail** to trigger an error, then **Report a bug** to draw on the page. Choose **Next**, describe the problem and select **Preview report**. Close the confirmation and choose **View payload** to inspect the JSON and image.
+[Try a local-only report in the demo](demo.html). Click **Save trail** to trigger an error, then **Report a bug** to draw on the page and describe the problem together. Choose **Review report** and select **Preview report**. Close the confirmation and choose **View payload** to inspect the JSON and image.
 
 ## Install
 

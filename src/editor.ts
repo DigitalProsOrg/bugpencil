@@ -70,6 +70,7 @@ export class Editor {
     this.render()
     canvas.onpointerdown = e => {
       if (this.drag || e.button !== 0 || !e.isPrimary) return
+      canvas.focus({ preventScroll: true })
       const p = this.point(e)
       const mark: Mark = { tool: this.tool, color: this.color, size: canvas.width / canvas.clientWidth, points: [p] }
       if (this.tool === 'Text') {

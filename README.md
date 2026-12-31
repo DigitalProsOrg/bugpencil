@@ -15,7 +15,7 @@ npm ci
 npm run dev
 ```
 
-Open [the playground](http://127.0.0.1:4178/). Click **Save trail** to trigger a synthetic error, then **Report a bug**. Draw an arrow, press **Next**, describe what happened and expand **Review exact JSON**. Choose **Preview report**, **Done**, then **View payload**. The playground keeps the latest preview in memory in that tab. Reload to clear it.
+Open [the playground](http://127.0.0.1:4178/). Click **Save trail** to trigger a synthetic error, then **Report a bug**. Describe the problem while drawing an arrow. Choose **Review report** and expand **Review exact JSON**. Choose **Preview report**, **Done**, then **View payload**. The playground keeps the latest preview in memory in that tab. Reload to clear it.
 
 The server builds once at startup. Run `npm run build` again and refresh after source changes. Set `PORT` to use a different local port.
 
@@ -57,7 +57,8 @@ See the [API and privacy guide](docs/api.md) before enabling advanced diagnostic
 ## What works today
 
 - Automatic viewport rendering with masked fields, plus upload, paste, native screen capture where supported, or text alone.
-- Red, green and blue annotations, arrows, outlines, freehand, text, opaque blackout, crop, undo, redo and clear. Move the toolbar to uncover the page. Use Ctrl/Cmd+Z or add Shift to redo.
+- Draw and write together. The screenshot fits beside the fields on desktop and above them on narrow screens. Only the preview scales down.
+- Red, green and blue annotations, arrows, outlines, freehand, text, opaque blackout, crop, undo, redo and clear. Use Ctrl/Cmd+Z or add Shift to redo. These shortcuts apply to text when typing and to marks when drawing.
 - Optional diagnostic categories, explicit JSON review, one flattened PNG and manual retry with a stable report ID.
 - A self-contained script and ES module with TypeScript declarations.
 
