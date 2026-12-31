@@ -1,5 +1,5 @@
 import { createElement as icon, Pencil, X, ArrowRight, ArrowLeft, Undo2, Redo2, Trash2,
-  ImagePlus, Monitor, ChevronDown, ArrowUpDown, Check, Send, ShieldCheck } from 'lucide'
+  ImagePlus, ImageOff, Monitor, Check, Send, ShieldCheck } from 'lucide'
 import { capture, fromFile, fromScreen, privateElements } from './capture'
 import { monitor } from './diagnostics'
 import { deliver, destination } from './delivery'
@@ -26,25 +26,28 @@ const template = `
 <dialog aria-label="Report a bug">
   <div class="capture" role="status">Freezing the page…</div>
   <div class="workspace" hidden>
-    <div class="stage"></div>
     <div class="dock">
       <div class="bar tools" role="group" aria-label="Drawing tools"></div>
+      <div class="bar colors" role="group" aria-label="Drawing colors"></div>
       <div class="bar actions"></div>
     </div>
+    <div class="stage"></div>
   </div>
   <form hidden>
-    <header><strong>Report a bug</strong></header>
+    <header tabindex="-1"><strong>Report a bug</strong></header>
     <div class="contents">
       <div class="note" role="status"></div>
-      <label>Issue title <small>Optional</small><input class="title" maxlength="160" placeholder="Short summary" autocomplete="off"></label>
-      <label>What happened?<textarea required maxlength="3000" rows="3" placeholder="What went wrong? Include steps to reproduce."></textarea></label>
+      <div class="attachment" hidden><img alt="Final annotated screenshot"><div></div></div>
+      <label>Title <small>Optional</small><input class="title" maxlength="160" placeholder="Short summary" autocomplete="off"></label>
+      <label>Description<textarea required maxlength="3000" rows="5" placeholder="What went wrong? Include steps to reproduce."></textarea></label>
       <label>What did you expect? <small>Optional</small><textarea maxlength="2000" rows="2"></textarea></label>
-      <div class="attachment"><img alt="Final annotated screenshot"><div></div></div>
       <div class="sources"></div>
       <small>Paste an image or choose a file. Check for private data before sharing.</small>
-      <fieldset><legend>Include in this report</legend></fieldset>
-      <details class="review"><summary>Review exact JSON</summary><pre></pre></details>
-      <small class="destination"></small>
+      <div class="checks" hidden>
+        <fieldset><legend>Include in this report</legend></fieldset>
+        <details class="review"><summary>Review exact JSON</summary><pre></pre></details>
+        <small class="destination"></small>
+      </div>
     </div>
     <footer><div role="alert"></div><button class="primary" type="submit"></button></footer>
   </form>
@@ -69,6 +72,7 @@ export function mount(config: Options) {
   const form = get<HTMLFormElement>('form'), file = get<HTMLInputElement>('.file')
   const title = get<HTMLInputElement>('.title')
   const actual = get<HTMLTextAreaElement>('textarea'), expected = get<HTMLTextAreaElement>('textarea[rows="2"]')
+  const checks = get('.checks')
   const send = get<HTMLButtonElement>('[type=submit]')
   const error = get('[role=alert]'), fields = get('fieldset'), detail = get('pre')
   const preview = get<HTMLImageElement>('img'), note = get('.note'), stage = get('.stage')
@@ -94,13 +98,27 @@ export function mount(config: Options) {
   let imageVersion = 0
   const include = new Map<Category, HTMLInputElement>()
 
-  function show(view: HTMLElement) {
-    for (const item of [workspace, spinner, done, form]) item.hidden = item !== view
-    close.hidden = view === done
-    dialog.className = view === workspace ? 'editing' : ''
-    if (view === workspace) get('.tools button').focus()
-    if (view === form) title.focus({ preventScroll: true })
-    if (view === done) get('section button').focus()
+  type View = 'loading' | 'compose' | 'review' | 'done'
+  let view: View = 'loading'
+
+  function show(next: View) {
+    view = next
+    const editing = view === 'compose'
+    workspace.hidden = !editing || !editor
+    spinner.hidden = view !== 'loading'
+    done.hidden = view !== 'done'
+    form.hidden = !editing && view !== 'review'
+    checks.hidden = view !== 'review'
+    get('.attachment').hidden = checks.hidden || !image
+    get('header strong').textContent = editing ? 'Report a bug' : 'Review report'
+    if (editing) send.replaceChildren('Review report', icon(ArrowRight))
+    else if (view === 'review') setSendLabel()
+    close.hidden = view === 'done'
+    dialog.classList.toggle('editing', !workspace.hidden)
+    dialog.scrollTop = get('.contents').scrollTop = 0
+    if (!workspace.hidden) get('.tools button').focus({ preventScroll: true })
+    else if (!form.hidden) get('header').focus({ preventScroll: true })
+    if (view === 'done') get('section button').focus()
   }
   function clearImage() {
     if (preview.hasAttribute('src')) URL.revokeObjectURL(preview.src)
@@ -109,6 +127,7 @@ export function mount(config: Options) {
     get('.attachment').hidden = true
   }
   function reset() {
+    dialog.classList.remove('native')
     if (controller) {
       controller.abort()
       controller = undefined
@@ -157,10 +176,8 @@ export function mount(config: Options) {
     fields.hidden = !include.size
     previousOverflow = document.documentElement.style.overflow
     launcher.hidden = true
-    get('.dock').classList.remove('flip')
-    show(spinner)
+    show('loading')
     dialog.showModal()
-    setSendLabel()
     const signal = controller.signal
     const captureAbort = new AbortController()
     const timeout = window.setTimeout(() => captureAbort.abort(), 10000)
@@ -172,6 +189,7 @@ export function mount(config: Options) {
       const pasted = e.clipboardData?.files[0]
       if (pasted && !sending && !form.hidden) {
         e.preventDefault()
+        if (!canReplace()) return
         void load(fromFile(pasted), 'Use PNG, JPEG or WebP under 12 MB.', true)
       }
     }, { signal })
@@ -179,63 +197,67 @@ export function mount(config: Options) {
   async function load(source: Promise<HTMLCanvasElement>, failure: string, manual = false) {
     const version = ++imageVersion
     spinner.textContent = manual ? 'Opening image…' : 'Freezing the page…'
-    show(spinner)
-    note.textContent = ''
+    show('loading')
+    error.textContent = ''
     try {
       const bitmap = await source
       if (version !== imageVersion) return
-      clearImage()
       const canvas = document.createElement('canvas')
       canvas.setAttribute('aria-label', 'Draw on the frozen screenshot')
-      stage.replaceChildren(canvas)
+      canvas.tabIndex = 0
       editor = new Editor(canvas, bitmap, () => { dirty = true; syncTools() })
+      clearImage()
+      stage.replaceChildren(canvas)
       if (manual) {
         note.textContent = 'Manual images are unmasked. Black out any private data.'
         dirty = true
       }
       syncTools()
-      show(workspace)
+      show('compose')
     } catch {
       if (version !== imageVersion) return
-      note.textContent = failure
-      review()
+      error.textContent = failure
+      if (image) review()
+      else show('compose')
     } finally { if (version === imageVersion) dialog.classList.remove('native') }
   }
-  async function next() {
-    if (!editor) return
+  async function prepareReview() {
+    error.textContent = ''
+    if (!editor) return review()
     const version = ++imageVersion
     const current = editor
     spinner.textContent = 'Preparing screenshot…'
-    show(spinner)
+    show('loading')
     try {
       const blob = await current.flatten()
       if (version !== imageVersion) return
       clearImage()
       image = blob
       preview.src = URL.createObjectURL(blob)
-      get('.attachment').hidden = false
       review()
     } catch {
       if (version !== imageVersion) return
-      note.textContent = 'Could not export this screenshot. Try adding an image instead.'
-      withoutImage()
+      error.textContent = 'Could not prepare the screenshot. Try again or remove the image.'
+      show('compose')
     }
+  }
+  function canReplace() {
+    return !editor?.canUndo || confirm('Replace this image and its annotations?')
   }
   function dropImage() {
     if (editor?.canUndo && !confirm('Remove this image and its annotations?')) return
-    withoutImage()
-  }
-  function withoutImage() {
+    dirty = true
+    if (view === 'compose') error.textContent = ''
+    note.textContent = ''
     imageVersion++
     clearImage()
     editor = undefined
     stage.replaceChildren()
-    review()
+    if (view === 'review') update()
+    else show('compose')
   }
   function review() {
-    get('.attachment').hidden = !image
-    show(form)
-    get('.contents').scrollTop = 0
+    show('review')
     update()
   }
   function report(): Report {
@@ -253,16 +275,22 @@ export function mount(config: Options) {
     send.replaceChildren(icon(options.preview ? ShieldCheck : Send),
       sending ? 'Sending…' : retry ? 'Retry' : options.preview ? 'Preview report' : 'Send report')
   }
-  form.oninput = () => { actual.setCustomValidity(''); dirty = true; update() }
+  form.oninput = () => {
+    actual.setCustomValidity('')
+    dirty = true
+    if (view === 'review') update()
+  }
   form.onsubmit = async e => {
     e.preventDefault()
-    if (sending || !controller) return
+    if (sending || !controller || form.hidden) return
     if (!actual.value.trim()) {
       actual.setCustomValidity('Describe the problem.')
       actual.reportValidity()
       return
     }
     if (diagnostics.excluded()) { reset(); return }
+    if (view === 'compose') return prepareReview()
+    if (view !== 'review') return
     const session = controller
     sending = form.inert = close.disabled = true
     error.textContent = ''
@@ -273,7 +301,7 @@ export function mount(config: Options) {
       get('h2').textContent = options.preview ? 'Preview ready' : 'Report received'
       get('section p').textContent = options.preview ? 'Nothing was sent. Inspect the local payload on the page.' : 'The receiver accepted your report.'
       diagnostics.clear()
-      show(done)
+      show('done')
     } catch (err) {
       if (controller !== session) return
       error.textContent = err instanceof Error ? err.message : 'Could not send. Please retry.'
@@ -301,16 +329,17 @@ export function mount(config: Options) {
     })
     control.className = 'swatch'
     control.style.setProperty('--color', color)
-    toolbar.append(control)
+    get('.colors').append(control)
     return control
   })
   const undo = button('Undo', Undo2, () => editor?.undo())
   const redo = button('Redo', Redo2, () => editor?.redo())
   const clear = button('Clear', Trash2, () => editor?.clear())
-  const proceed = button('Next', ArrowRight, next, true)
-  proceed.className = 'primary'
-  actions.append(undo, redo, clear, button('Move toolbar', ArrowUpDown, () => get('.dock').classList.toggle('flip')),
-    button('Skip image', ChevronDown, dropImage, true), proceed)
+  const remove = button('Remove image', ImageOff, dropImage)
+  const caption = document.createElement('span')
+  caption.textContent = 'Remove image'
+  remove.append(caption)
+  actions.append(undo, redo, clear, remove)
   function syncTools() {
     marks.forEach(control => control.ariaPressed = String(control.title === editor?.tool))
     colors.forEach(control => control.ariaPressed = String(control.style.getPropertyValue('--color') === editor?.color))
@@ -318,22 +347,27 @@ export function mount(config: Options) {
     redo.disabled = !editor?.canRedo
   }
   dialog.onkeydown = e => {
+    if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return
     if (!workspace.hidden && (e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'z') {
       e.preventDefault()
       if (e.shiftKey) editor?.redo()
       else editor?.undo()
     }
   }
-  get('.attachment div').append(button('Edit', ArrowLeft, () => show(workspace), true),
+  get('.attachment div').append(button('Edit', ArrowLeft, () => {
+    clearImage()
+    error.textContent = ''
+    show('compose')
+  }, true),
     button('Remove', Trash2, dropImage, true))
   get('.sources').append(button('Upload', ImagePlus, () => file.click(), true))
   file.onchange = () => {
     const selected = file.files?.[0]
     file.value = ''
-    if (selected) void load(fromFile(selected), 'Use PNG, JPEG or WebP under 12 MB.', true)
+    if (controller && !sending && !form.hidden && selected && canReplace()) void load(fromFile(selected), 'Use PNG, JPEG or WebP under 12 MB.', true)
   }
   if (typeof navigator.mediaDevices?.getDisplayMedia === 'function') get('.sources').append(button('Capture screen', Monitor, () => {
-    if (!controller || !confirm('Select a tab or window. This image will not be automatically masked. Review it carefully.')) return
+    if (!controller || !canReplace() || !confirm('Select a tab or window. This image will not be automatically masked. Review it carefully.')) return
     const pending = load(fromScreen(controller.signal), 'Capture cancelled or unavailable.', true)
     dialog.classList.add('native')
     void pending
